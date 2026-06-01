@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CalcX — by souvik-tech-builds</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=JetBrains+Mono:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg1: #0a0a0f;
+    --bg2: #0f0f1a;
+    --glass: rgba(255,255,255,0.04);
+    --glass-border: rgba(255,255,255,0.08);
+    --accent: #00f5c4;
+    --accent2: #7b61ff;
+    --accent3: #ff6b6b;
+    --text: #e8e8f0;
+    --muted: #6b6b8a;
+    --display-font: 'Syne', sans-serif;
+    --mono-font: 'JetBrains Mono', monospace;
+  }
+
+  body {
+    min-height: 100vh;
+    background: var(--bg1);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--mono-font);
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* Animated background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 60% 50% at 20% 20%, rgba(123,97,255,0.15) 0%, transparent 60%),
+      radial-gradient(ellipse 50% 60% at 80% 80%, rgba(0,245,196,0.12) 0%, transparent 60%),
+      radial-gradient(ellipse 40% 40% at 50% 50%, rgba(255,107,107,0.06) 0%, transparent 70%);
+    animation: bgPulse 8s ease-in-out infinite alternate;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  @keyframes bgPulse {
+    0% { opacity: 0.7; transform: scale(1); }
+    100% { opacity: 1; transform: scale(1.05); }
+  }
+
+  /* Grid texture */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.015) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.015) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrapper {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 16px;
+    width: 100%;
+    max-width: 420px;
+  }
+
+  .brand {
+    font-family: var(--display-font);
+    font-weight: 800;
+    font-size: 13px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--accent);
+    opacity: 0.7;
+    align-self: flex-start;
+    padding-left: 4px;
+    animation: fadeDown 0.6s ease both;
+  }
+
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 0.7; transform: translateY(0); }
+  }
+
+  .calculator {
+    width: 100%;
+    background: rgba(15,15,26,0.7);
+    backdrop-filter: blur(40px) saturate(180%);
+    -webkit-backdrop-filter: blur(40px) saturate(180%);
+    border: 1px solid var(--glass-border);
+    border-radius: 28px;
+    padding: 24px;
+    box-shadow:
+      0 0 0 1px rgba(255,255,255,0.03),
+      0 32px 80px rgba(0,0,0,0.6),
+      inset 0 1px 0 rgba(255,255,255,0.06);
+    animation: slideUp 0.7s cubic-bezier(0.16,1,0.3,1) both;
+  }
+
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(30px) scale(0.97); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  /* Display */
+  .display {
+    background: rgba(0,0,0,0.4);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 16px;
+    padding: 20px 20px 16px;
+    margin-bottom: 20px;
+    min-height: 110px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .display::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    opacity: 0.4;
+  }
+
+  .expression {
+    font-family: var(--mono-font);
+    font-size: 12px;
+    color: var(--muted);
+    min-height: 18px;
+    text-align: right;
+    letter-spacing: 1px;
+    transition: all 0.2s;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .result {
+    font-family: var(--mono-font);
+    font-weight: 300;
+    font-size: 42px;
+    color: var(--text);
+    text-align: right;
+    letter-spacing: -1px;
+    transition: all 0.15s ease;
+    line-height: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .result.small { font-size: 28px; }
+  .result.tiny { font-size: 20px; }
+
+  .result.pop {
+    animation: pop 0.15s ease;
+  }
+
+  @keyframes pop {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.04); color: var(--accent); }
+    100% { transform: scale(1); }
+  }
+
+  /* Mode toggle */
+  .mode-toggle {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 16px;
+  }
+
+  .mode-btn {
+    flex: 1;
+    padding: 8px;
+    background: transparent;
+    border: 1px solid var(--glass-border);
+    border-radius: 10px;
+    color: var(--muted);
+    font-family: var(--mono-font);
+    font-size: 11px;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-transform: uppercase;
+  }
+
+  .mode-btn.active {
+    background: rgba(0,245,196,0.1);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* Button grid */
+  .grid {
+    display: grid;
+    gap: 10px;
+  }
+
+  .grid-basic { grid-template-columns: repeat(4, 1fr); }
+  .grid-sci { grid-template-columns: repeat(5, 1fr); }
+
+  .sci-panel {
+    display: none;
+    margin-bottom: 10px;
+  }
+
+  .sci-panel.visible { display: grid; }
+
+  /* Buttons */
+  button.btn {
+    position: relative;
+    border: none;
+    border-radius: 14px;
+    font-family: var(--mono-font);
+    font-size: 16px;
+    font-weight: 400;
+    cursor: pointer;
+    height: 58px;
+    transition: all 0.15s cubic-bezier(0.34,1.56,0.64,1);
+    overflow: hidden;
+    outline: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button.btn::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(255,255,255,0);
+    transition: background 0.15s;
+    border-radius: inherit;
+  }
+
+  button.btn:active {
+    transform: scale(0.92);
+  }
+
+  button.btn:active::after {
+    background: rgba(255,255,255,0.08);
+  }
+
+  /* Button types */
+  .btn-num {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.08);
+    color: var(--text);
+  }
+
+  .btn-num:hover {
+    background: rgba(255,255,255,0.1);
+    border-color: rgba(255,255,255,0.15);
+    transform: translateY(-1px);
+  }
+
+  .btn-op {
+    background: rgba(123,97,255,0.15);
+    border: 1px solid rgba(123,97,255,0.3);
+    color: #a78fff;
+  }
+
+  .btn-op:hover {
+    background: rgba(123,97,255,0.25);
+    transform: translateY(-1px);
+  }
+
+  .btn-eq {
+    background: linear-gradient(135deg, var(--accent), #00c9a0);
+    border: none;
+    color: #0a0a0f;
+    font-weight: 600;
+    box-shadow: 0 4px 20px rgba(0,245,196,0.25);
+  }
+
+  .btn-eq:hover {
+    box-shadow: 0 6px 28px rgba(0,245,196,0.4);
+    transform: translateY(-2px);
+  }
+
+  .btn-clear {
+    background: rgba(255,107,107,0.12);
+    border: 1px solid rgba(255,107,107,0.25);
+    color: var(--accent3);
+  }
+
+  .btn-clear:hover {
+    background: rgba(255,107,107,0.22);
+    transform: translateY(-1px);
+  }
+
+  .btn-sci {
+    background: rgba(0,245,196,0.06);
+    border: 1px solid rgba(0,245,196,0.12);
+    color: #5df5d8;
+    font-size: 12px;
+    height: 46px;
+    border-radius: 10px;
+  }
+
+  .btn-sci:hover {
+    background: rgba(0,245,196,0.14);
+    transform: translateY(-1px);
+  }
+
+  .btn-zero { grid-column: span 2; }
+
+  /* History */
+  .history-bar {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--glass-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .history-label {
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  .history-entries {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    flex: 1;
+    justify-content: flex-end;
+  }
+
+  .history-entry {
+    font-size: 11px;
+    color: var(--muted);
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--glass-border);
+    border-radius: 6px;
+    padding: 3px 8px;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .history-entry:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .footer-tag {
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    opacity: 0.4;
+    margin-top: 4px;
+    font-family: var(--mono-font);
+  }
+
+  /* Scrollbar hide */
+  .history-entries::-webkit-scrollbar { display: none; }
+
+  @media (max-width: 400px) {
+    .result { font-size: 34px; }
+    .btn { height: 52px; font-size: 15px; }
+    .calculator { padding: 18px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrapper">
+  <div class="brand">CalcX ⟡ souvik-tech-builds</div>
+
+  <div class="calculator">
+
+    <!-- Display -->
+    <div class="display">
+      <div class="expression" id="expr"></div>
+      <div class="result" id="result">0</div>
+    </div>
+
+    <!-- Mode Toggle -->
+    <div class="mode-toggle">
+      <button class="mode-btn active" onclick="setMode('basic')" id="mode-basic">Basic</button>
+      <button class="mode-btn" onclick="setMode('sci')" id="mode-sci">Scientific</button>
+    </div>
+
+    <!-- Scientific Panel -->
+    <div class="sci-panel grid grid-sci" id="sci-panel">
+      <button class="btn btn-sci" onclick="sciFunc('sin')">sin</button>
+      <button class="btn btn-sci" onclick="sciFunc('cos')">cos</button>
+      <button class="btn btn-sci" onclick="sciFunc('tan')">tan</button>
+      <button class="btn btn-sci" onclick="sciFunc('log')">log</button>
+      <button class="btn btn-sci" onclick="sciFunc('ln')">ln</button>
+      <button class="btn btn-sci" onclick="sciFunc('sqrt')">√</button>
+      <button class="btn btn-sci" onclick="sciFunc('sq')">x²</button>
+      <button class="btn btn-sci" onclick="sciFunc('cube')">x³</button>
+      <button class="btn btn-sci" onclick="appendVal('Math.PI')">π</button>
+      <button class="btn btn-sci" onclick="appendVal('Math.E')">e</button>
+    </div>
+
+    <!-- Basic Grid -->
+    <div class="grid grid-basic">
+      <button class="btn btn-clear" onclick="clearAll()">AC</button>
+      <button class="btn btn-clear" onclick="deleteLast()">⌫</button>
+      <button class="btn btn-op" onclick="appendVal('%')">%</button>
+      <button class="btn btn-op" onclick="appendVal('/')">÷</button>
+
+      <button class="btn btn-num" onclick="appendVal('7')">7</button>
+      <button class="btn btn-num" onclick="appendVal('8')">8</button>
+      <button class="btn btn-num" onclick="appendVal('9')">9</button>
+      <button class="btn btn-op" onclick="appendVal('*')">×</button>
+
+      <button class="btn btn-num" onclick="appendVal('4')">4</button>
+      <button class="btn btn-num" onclick="appendVal('5')">5</button>
+      <button class="btn btn-num" onclick="appendVal('6')">6</button>
+      <button class="btn btn-op" onclick="appendVal('-')">−</button>
+
+      <button class="btn btn-num" onclick="appendVal('1')">1</button>
+      <button class="btn btn-num" onclick="appendVal('2')">2</button>
+      <button class="btn btn-num" onclick="appendVal('3')">3</button>
+      <button class="btn btn-op" onclick="appendVal('+')">+</button>
+
+      <button class="btn btn-num btn-zero" onclick="appendVal('0')">0</button>
+      <button class="btn btn-num" onclick="appendVal('.')">.</button>
+      <button class="btn btn-eq" onclick="calculate()">=</button>
+    </div>
+
+    <!-- History -->
+    <div class="history-bar">
+      <span class="history-label">History</span>
+      <div class="history-entries" id="history"></div>
+    </div>
+
+  </div>
+
+  <div class="footer-tag">github.com/souvik-tech-builds</div>
+</div>
+
+<script>
+  let current = '';
+  let expression = '';
+  let history = [];
+  let justEvaled = false;
+  let mode = 'basic';
+
+  const resultEl = document.getElementById('result');
+  const exprEl = document.getElementById('expr');
+  const histEl = document.getElementById('history');
+
+  function setMode(m) {
+    mode = m;
+    document.getElementById('mode-basic').classList.toggle('active', m === 'basic');
+    document.getElementById('mode-sci').classList.toggle('active', m === 'sci');
+    document.getElementById('sci-panel').classList.toggle('visible', m === 'sci');
+  }
+
+  function updateDisplay() {
+    const val = current || '0';
+    resultEl.classList.remove('small', 'tiny');
+    if (val.length > 14) resultEl.classList.add('tiny');
+    else if (val.length > 9) resultEl.classList.add('small');
+    resultEl.textContent = val;
+  }
+
+  function appendVal(val) {
+    if (justEvaled && !isNaN(val) && val !== '.') {
+      current = '';
+      expression = '';
+      justEvaled = false;
+    }
+    if (val === '.' && current.includes('.')) return;
+    if (['+','-','*','/','%'].includes(val)) {
+      if (current === '' && val !== '-') return;
+      expression += current + ' ' + displayOp(val) + ' ';
+      current = '';
+      justEvaled = false;
+    } else {
+      current += val;
+    }
+    updateDisplay();
+    exprEl.textContent = expression;
+  }
+
+  function displayOp(op) {
+    return op === '*' ? '×' : op === '/' ? '÷' : op;
+  }
+
+  function sciFunc(fn) {
+    if (current === '') return;
+    const num = parseFloat(current);
+    let res;
+    let label = '';
+    switch(fn) {
+      case 'sin': res = Math.sin(num * Math.PI / 180); label = `sin(${num}°)`; break;
+      case 'cos': res = Math.cos(num * Math.PI / 180); label = `cos(${num}°)`; break;
+      case 'tan': res = Math.tan(num * Math.PI / 180); label = `tan(${num}°)`; break;
+      case 'log': res = Math.log10(num); label = `log(${num})`; break;
+      case 'ln':  res = Math.log(num); label = `ln(${num})`; break;
+      case 'sqrt': res = Math.sqrt(num); label = `√${num}`; break;
+      case 'sq':  res = Math.pow(num, 2); label = `${num}²`; break;
+      case 'cube': res = Math.pow(num, 3); label = `${num}³`; break;
+    }
+    res = parseFloat(res.toFixed(10));
+    addHistory(`${label} = ${res}`);
+    expression = label + ' =';
+    current = String(res);
+    justEvaled = true;
+    updateDisplay();
+    exprEl.textContent = expression;
+    popAnim();
+  }
+
+  function calculate() {
+    if (current === '' && expression === '') return;
+    try {
+      const fullExpr = expression + current;
+      const rawExpr = fullExpr.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-');
+      let result = Function('"use strict"; return (' + rawExpr + ')')();
+      result = parseFloat(result.toFixed(10));
+      addHistory(fullExpr + ' = ' + result);
+      exprEl.textContent = fullExpr + ' =';
+      current = String(result);
+      expression = '';
+      justEvaled = true;
+      updateDisplay();
+      popAnim();
+    } catch(e) {
+      resultEl.textContent = 'Error';
+      setTimeout(() => { current = ''; updateDisplay(); }, 1000);
+    }
+  }
+
+  function clearAll() {
+    current = '';
+    expression = '';
+    justEvaled = false;
+    updateDisplay();
+    exprEl.textContent = '';
+  }
+
+  function deleteLast() {
+    if (justEvaled) { clearAll(); return; }
+    current = current.slice(0, -1);
+    updateDisplay();
+  }
+
+  function addHistory(entry) {
+    history.unshift(entry);
+    if (history.length > 4) history.pop();
+    histEl.innerHTML = '';
+    history.forEach(h => {
+      const el = document.createElement('div');
+      el.className = 'history-entry';
+      const parts = h.split('=');
+      el.textContent = parts[parts.length - 1].trim();
+      el.title = h;
+      el.onclick = () => {
+        current = parts[parts.length - 1].trim();
+        justEvaled = false;
+        updateDisplay();
+      };
+      histEl.appendChild(el);
+    });
+  }
+
+  function popAnim() {
+    resultEl.classList.remove('pop');
+    void resultEl.offsetWidth;
+    resultEl.classList.add('pop');
+  }
+
+  // Keyboard support
+  document.addEventListener('keydown', e => {
+    if (e.key >= '0' && e.key <= '9') appendVal(e.key);
+    else if (e.key === '+') appendVal('+');
+    else if (e.key === '-') appendVal('-');
+    else if (e.key === '*') appendVal('*');
+    else if (e.key === '/') { e.preventDefault(); appendVal('/'); }
+    else if (e.key === '.') appendVal('.');
+    else if (e.key === '%') appendVal('%');
+    else if (e.key === 'Enter' || e.key === '=') calculate();
+    else if (e.key === 'Backspace') deleteLast();
+    else if (e.key === 'Escape') clearAll();
+  });
+</script>
+</body>
+</html>
